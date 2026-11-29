@@ -10,8 +10,10 @@ import Modal from "../../components/Modal";
 import TableSkeleton from "../../components/TableSkeleton";
 import NoDataFound from "../../components/NoDataFound";
 import Loader from "../../components/Loader";
+import RowActionMenu from "../../components/RowActionMenu";
 
 interface Fabric {
+  id: string;
   type: string;
   cost: number;
   count: number;
@@ -55,6 +57,15 @@ export default function EmployeeDetailsPage() {
   const [payments, setPayments] = useState<Payment[]>([]);
   const [paymentsLoading, setPaymentsLoading] = useState(false);
   const [paymentsLoadError, setPaymentsLoadError] = useState("");
+  const [editingFabric, setEditingFabric] = useState<Fabric | null>(null);
+  const [editingPayment, setEditingPayment] = useState<Payment | null>(null);
+  const [editCost, setEditCost] = useState("");
+  const [editCount, setEditCount] = useState("");
+  const [editDate, setEditDate] = useState("");
+  const [editAmount, setEditAmount] = useState("");
+  const [editNote, setEditNote] = useState("");
+  const [editError, setEditError] = useState("");
+  const [editLoading, setEditLoading] = useState(false);
 
   // Pay modal state
   const [showPayModal, setShowPayModal] = useState(false);
@@ -263,6 +274,66 @@ export default function EmployeeDetailsPage() {
     }
   };
 
+  const beginEditFabric = (fabric: Fabric) => {
+    setEditingPayment(null);
+    setEditingFabric(fabric);
+    setEditCost(String(fabric.cost));
+    setEditCount(String(fabric.count));
+    setEditDate(fabric.createdAt ? new Date(fabric.createdAt).toISOString().slice(0, 10) : "");
+    setEditError("");
+  };
+
+  const beginEditPayment = (payment: Payment) => {
+    setEditingFabric(null);
+    setEditingPayment(payment);
+    setEditAmount(String(payment.amount));
+    setEditNote(payment.note || "");
+    setEditError("");
+  };
+
+  const saveRowEdit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!employee) return;
+    const fabricEdit = editingFabric;
+    const paymentEdit = editingPayment;
+    if (!fabricEdit && !paymentEdit) return;
+    setEditLoading(true);
+    setEditError("");
+    try {
+      const url = fabricEdit
+        ? "/api/employees/" + employee.id + "/fabrics/" + fabricEdit.id
+        : "/api/employees/" + employee.id + "/payments/" + paymentEdit!.id;
+      const body = fabricEdit
+        ? { cost: Number(editCost), count: Number(editCount), createdAt: new Date(editDate + "T12:00:00").toISOString() }
+        : { amount: Number(editAmount), note: editNote };
+      const response = await fetch(url, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not save changes");
+      if (fabricEdit) setFabrics((items) => items.map((item) => item.id === result.id ? result : item));
+      else setPayments((items) => items.map((item) => item.id === result.id ? result : item));
+      setEditingFabric(null);
+      setEditingPayment(null);
+    } catch (error) {
+      setEditError(error instanceof Error ? error.message : "Could not save changes");
+    } finally { setEditLoading(false); }
+  };
+
+  const deleteRow = async (kind: "fabric" | "payment", id: string) => {
+    if (!employee || !window.confirm("Delete this " + kind + " record? This action cannot be undone.")) return;
+    const url = kind === "fabric"
+      ? "/api/employees/" + employee.id + "/fabrics/" + id
+      : "/api/employees/" + employee.id + "/payments/" + id;
+    try {
+      const response = await fetch(url, { method: "DELETE" });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not delete " + kind);
+      if (kind === "fabric") setFabrics((items) => items.filter((item) => item.id !== id));
+      else setPayments((items) => items.filter((item) => item.id !== id));
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : "Could not delete " + kind);
+    }
+  };
+
   const formatDate = (dateString: string) =>
     new Date(dateString).toLocaleDateString("en-US", {
       year: "numeric",
@@ -445,7 +516,7 @@ export default function EmployeeDetailsPage() {
         title="Add Fabric"
       >
         <AddFabricForm
-          onAdd={async (fabric: Fabric) => {
+          onAdd={async (fabric) => {
             if (!employee) throw new Error("Employee could not be loaded.");
             const res = await fetch(`/api/employees/${employee.id}/fabrics`, {
               method: "POST",
@@ -617,12 +688,13 @@ export default function EmployeeDetailsPage() {
                         <th className="px-3 py-2 sm:px-4 sm:py-3 text-left text-xs sm:text-sm font-semibold text-gray-600 uppercase tracking-wider">
                           Earning
                         </th>
+                        <th className="px-3 py-2 sm:px-4 sm:py-3 text-right text-xs sm:text-sm font-semibold text-gray-600 uppercase tracking-wider">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="bg-white divide-y divide-gray-100">
                       {group.map((fabric, idx) => (
                         <tr
-                          key={idx}
+                          key={fabric.id}
                           className={`transition-colors hover:bg-blue-50 ${idx % 2 === 1 ? "bg-gray-50/60" : "bg-white"}`}
                         >
                           <td className="px-3 py-2 sm:px-4 sm:py-3 whitespace-nowrap text-xs sm:text-sm font-medium text-gray-900">
@@ -637,6 +709,7 @@ export default function EmployeeDetailsPage() {
                           <td className="px-3 py-2 sm:px-4 sm:py-3 whitespace-nowrap text-xs sm:text-sm font-semibold text-gray-900">
                             ₹{(fabric.earning ?? 0).toFixed(2)}
                           </td>
+                          <td className="px-3 py-2 sm:px-4 sm:py-3 text-right"><RowActionMenu actions={[{ label: "Edit", onClick: () => beginEditFabric(fabric) }, { label: "Delete", destructive: true, onClick: () => void deleteRow("fabric", fabric.id) }]} /></td>
                         </tr>
                       ))}
                     </tbody>
@@ -734,6 +807,7 @@ export default function EmployeeDetailsPage() {
                     <th className="px-3 py-2 sm:px-4 sm:py-3 text-left text-xs sm:text-sm font-semibold text-gray-600 uppercase tracking-wider">
                       Note
                     </th>
+                    <th className="px-3 py-2 sm:px-4 sm:py-3 text-right text-xs sm:text-sm font-semibold text-gray-600 uppercase tracking-wider">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="bg-white divide-y divide-gray-100">
@@ -760,6 +834,7 @@ export default function EmployeeDetailsPage() {
                       <td className="px-3 py-2 sm:px-4 sm:py-3 whitespace-nowrap text-xs sm:text-sm text-gray-500">
                         {p.note || "—"}
                       </td>
+                      <td className="px-3 py-2 sm:px-4 sm:py-3 text-right"><RowActionMenu actions={[{ label: "Edit", onClick: () => beginEditPayment(p) }, { label: "Delete", destructive: true, onClick: () => void deleteRow("payment", p.id) }]} /></td>
                     </tr>
                   ))}
                 </tbody>
@@ -783,7 +858,7 @@ export default function EmployeeDetailsPage() {
                     <td className="px-3 py-2 sm:px-4 sm:py-3 text-xs sm:text-sm font-bold text-red-600">
                       ₹{totalBalance.toFixed(2)}
                     </td>
-                    <td></td>
+                    <td></td><td></td>
                   </tr>
                 </tfoot>
               </table>
@@ -791,6 +866,24 @@ export default function EmployeeDetailsPage() {
           </div>
         )}
       </div>
+      <Modal
+        isOpen={!!editingFabric || !!editingPayment}
+        onClose={() => { if (!editLoading) { setEditingFabric(null); setEditingPayment(null); } }}
+        title={editingFabric ? "Edit " + editingFabric.type : "Edit Payment"}
+      >
+        <form onSubmit={saveRowEdit} className="space-y-3">
+          {editingFabric ? <>
+            <label className="block text-xs font-medium text-gray-700">Cost<input required min="0.01" step="0.01" type="number" value={editCost} onChange={(e) => setEditCost(e.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2" /></label>
+            <label className="block text-xs font-medium text-gray-700">Count<input required min="1" step="1" type="number" value={editCount} onChange={(e) => setEditCount(e.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2" /></label>
+            <label className="block text-xs font-medium text-gray-700">Date<input required type="date" value={editDate} onChange={(e) => setEditDate(e.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2" /></label>
+          </> : <>
+            <label className="block text-xs font-medium text-gray-700">Paid amount<input required min="0.01" step="0.01" type="number" value={editAmount} onChange={(e) => setEditAmount(e.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2" /></label>
+            <label className="block text-xs font-medium text-gray-700">Note<textarea value={editNote} onChange={(e) => setEditNote(e.target.value)} className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2" /></label>
+          </>}
+          {editError && <p role="alert" className="text-xs text-red-600">{editError}</p>}
+          <button disabled={editLoading} className="w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{editLoading ? "Saving…" : "Save changes"}</button>
+        </form>
+      </Modal>
     </div>
   );
 }
