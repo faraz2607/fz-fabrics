@@ -516,7 +516,7 @@ export default function EmployeeDetailsPage() {
         title="Add Fabric"
       >
         <AddFabricForm
-          onAdd={async (fabric: Fabric) => {
+          onAdd={async (fabric) => {
             if (!employee) throw new Error("Employee could not be loaded.");
             const res = await fetch(`/api/employees/${employee.id}/fabrics`, {
               method: "POST",
