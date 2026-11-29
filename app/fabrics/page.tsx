@@ -6,6 +6,8 @@ import Modal from "../components/Modal";
 import ConfirmationModal from "../components/ConfirmationModal";
 import TableSkeleton from "../components/TableSkeleton";
 import NoDataFound from "../components/NoDataFound";
+import RowActionMenu from "../components/RowActionMenu";
+import Loader from "../components/Loader";
 
 interface FabricType {
   id: string;
@@ -132,14 +134,14 @@ export default function FabricListPage() {
             />
           </svg>
           <h1 className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900 group-hover:text-blue-800 transition-colors">
-            Manage Fabrics
+            Manage Fabric Price
           </h1>
         </Link>
         <button
           className="inline-flex items-center rounded-lg bg-blue-600 px-3 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm font-semibold text-white shadow-sm hover:bg-blue-700"
           onClick={handleOpenAdd}
         >
-          Add Fabric
+          Add Fabric Price
         </button>
       </div>
       {error && (
@@ -154,7 +156,7 @@ export default function FabricListPage() {
           <NoDataFound
             title="No fabric types yet"
             description="Add your first fabric type to get started."
-            action={{ label: "Add Fabric", onClick: handleOpenAdd }}
+            action={{ label: "Add Fabric Price", onClick: handleOpenAdd }}
           />
         ) : (
           <div className="overflow-x-auto overflow-y-auto max-h-123">
@@ -185,21 +187,10 @@ export default function FabricListPage() {
                       ₹{fabric.cost}
                     </td>
                     <td className="px-3 py-2 sm:px-4 sm:py-3 whitespace-nowrap text-xs sm:text-sm font-medium space-x-2 sm:space-x-3">
-                      <button
-                        className="text-indigo-600 hover:text-indigo-900 font-medium"
-                        onClick={() => handleEdit(fabric)}
-                      >
-                        Edit
-                      </button>
-                      <button
-                        className="text-red-500 hover:text-red-700 font-medium"
-                        onClick={() => {
-                          setDeleteError(null);
-                          setDeleteId(fabric.id);
-                        }}
-                      >
-                        Delete
-                      </button>
+                      <RowActionMenu actions={[
+                        { label: "Edit", onClick: () => handleEdit(fabric) },
+                        { label: "Delete", onClick: () => { setDeleteError(null); setDeleteId(fabric.id); }, destructive: true },
+                      ]} />
                     </td>
                   </tr>
                 ))}
@@ -212,9 +203,9 @@ export default function FabricListPage() {
         isOpen={!!deleteId}
         onClose={() => { setDeleteId(null); setDeleteError(null); }}
         onConfirm={confirmDelete}
-        title="Delete Fabric"
-        message="Are you sure you want to delete this fabric type? This action cannot be undone."
-        confirmText="Delete"
+        title="Delete Fabric Price"
+        message="Are you sure you want to delete this fabric price? This action cannot be undone."
+        confirmText="Delete Fabric Price"
         cancelText="Cancel"
         type="danger"
         isLoading={isDeleting}
@@ -223,7 +214,7 @@ export default function FabricListPage() {
       <Modal
         isOpen={showAddModal}
         onClose={() => setShowAddModal(false)}
-        title={editFabric ? "Edit Fabric" : "Add Fabric"}
+        title={editFabric ? "Edit Fabric Price" : "Add Fabric Price"}
       >
         <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4">
           <div>
@@ -283,7 +274,7 @@ export default function FabricListPage() {
               disabled={isSaving}
               className="flex-1 px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg bg-linear-to-r from-blue-600 to-indigo-600 text-white text-xs sm:text-sm font-semibold hover:from-blue-700 hover:to-indigo-700 shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {isSaving ? "Saving…" : `${editFabric ? "Update" : "Add"} Fabric`}
+              {isSaving ? <span className="inline-flex items-center justify-center gap-2"><Loader size="sm" label="Saving fabric price" />Saving…</span> : `${editFabric ? "Update" : "Add"} Fabric Price`}
             </button>
           </div>
         </form>

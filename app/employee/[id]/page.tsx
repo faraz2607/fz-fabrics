@@ -9,6 +9,7 @@ import AddFabricForm from "../../components/AddFabricForm";
 import Modal from "../../components/Modal";
 import TableSkeleton from "../../components/TableSkeleton";
 import NoDataFound from "../../components/NoDataFound";
+import Loader from "../../components/Loader";
 
 interface Fabric {
   type: string;
@@ -47,9 +48,13 @@ export default function EmployeeDetailsPage() {
   const [unauthorized, setUnauthorized] = useState(false);
 
   const [fabrics, setFabrics] = useState<Fabric[]>([]);
+  const [fabricsLoading, setFabricsLoading] = useState(false);
+  const [fabricsLoadError, setFabricsLoadError] = useState("");
   const [showAddFabric, setShowAddFabric] = useState(false);
 
   const [payments, setPayments] = useState<Payment[]>([]);
+  const [paymentsLoading, setPaymentsLoading] = useState(false);
+  const [paymentsLoadError, setPaymentsLoadError] = useState("");
 
   // Pay modal state
   const [showPayModal, setShowPayModal] = useState(false);
@@ -90,7 +95,10 @@ export default function EmployeeDetailsPage() {
 
   useEffect(() => {
     if (!employee) return;
+    let active = true;
     const fetchFabrics = async () => {
+      setFabricsLoading(true);
+      setFabricsLoadError("");
       let startDate: Date | null = null,
         endDate: Date | null = null;
       const now = new Date();
@@ -120,16 +128,22 @@ export default function EmployeeDetailsPage() {
         const res = await fetch(url);
         if (res.ok) {
           const data = await res.json();
-          setFabrics(data.sort((a: Fabric, b: Fabric) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()));
-        }
-      } catch {}
+          if (active) setFabrics(data.sort((a: Fabric, b: Fabric) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()));
+        } else if (active) setFabricsLoadError("Could not load fabric records. Please try again.");
+      } catch {
+        if (active) setFabricsLoadError("Could not load fabric records. Check your connection and try again.");
+      } finally { if (active) setFabricsLoading(false); }
     };
     fetchFabrics();
+    return () => { active = false; };
   }, [employee, filterType, customRange, weekStart]);
 
   useEffect(() => {
     if (!employee) return;
+    let active = true;
     const fetchPayments = async () => {
+      setPaymentsLoading(true);
+      setPaymentsLoadError("");
       let startDate: Date | null = null,
         endDate: Date | null = null;
       const now = new Date();
@@ -159,11 +173,14 @@ export default function EmployeeDetailsPage() {
         const res = await fetch(url);
         if (res.ok) {
           const data = await res.json();
-          if (Array.isArray(data)) setPayments(data.sort((a: Payment, b: Payment) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
-        }
-      } catch {}
+          if (Array.isArray(data) && active) setPayments(data.sort((a: Payment, b: Payment) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
+        } else if (active) setPaymentsLoadError("Could not load transactions. Please try again.");
+      } catch {
+        if (active) setPaymentsLoadError("Could not load transactions. Check your connection and try again.");
+      } finally { if (active) setPaymentsLoading(false); }
     };
     fetchPayments();
+    return () => { active = false; };
   }, [employee, transactionFilterType, transactionCustomRange, weekStart]);
 
   useEffect(() => {
@@ -302,31 +319,34 @@ export default function EmployeeDetailsPage() {
             </Link>
           </div>
           <p className="text-gray-600 text-xs sm:text-sm mt-1 wrap-break-word">
-            {employee.email}
+            <strong className="font-semibold text-gray-800">Email:</strong> {employee.email}
           </p>
           <p className="text-gray-600 text-xs sm:text-sm wrap-break-word">
-            +91{employee.phone || "Not provided"} | Donation: ₹{employee.donation?.toFixed(2) || "0.00"}
+            <strong className="font-semibold text-gray-800">Mobile No.:</strong> {employee.phone ? `+91${employee.phone}` : "Not provided"}
           </p>
         </div>
-        <div className="text-right shrink-0 text-xs sm:text-sm">
-          <p className="text-gray-500">ID: {employee.id.slice(0, 8)}...</p>
-          <p className="text-gray-500 mt-0.5">
-            Joined: {formatDate(employee.createdAt)}
-          </p>
+        <div className="flex shrink-0 flex-col items-center gap-2 text-center">
+          <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2 shadow-sm">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 sm:text-xs">Joined on</p>
+            <p className="mt-0.5 text-xs font-semibold text-gray-900 sm:text-sm">{formatDate(employee.createdAt)}</p>
+          </div>
+          <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs text-amber-800 sm:text-sm">
+            <strong className="font-bold">Donation:</strong> ₹{employee.donation?.toFixed(2) || "0.00"}
+          </div>
         </div>
       </div>
 
       {/* Earnings Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 mb-4 sm:mb-6">
+      <div className="grid grid-cols-3 sm:grid-cols-2 md:grid-cols-4 gap-1.5 sm:gap-4 mb-4 sm:mb-6">
         {/* Total earning card */}
-        <div className="bg-linear-to-br from-green-50 to-emerald-50 p-3 sm:p-4 rounded-lg sm:rounded-xl border border-green-200 flex flex-col gap-2">
-          <div className="text-xs sm:text-sm font-semibold text-green-600 uppercase tracking-wider">
+        <div className="bg-linear-to-br from-green-50 to-emerald-50 p-2 sm:p-4 rounded-lg sm:rounded-xl border border-green-200 flex flex-col gap-1 sm:gap-2 min-w-0">
+          <div className="text-[9px] sm:text-sm font-semibold text-green-600 uppercase tracking-wide sm:tracking-wider leading-tight">
             Total Earning
           </div>
-          <div className="text-xl sm:text-2xl font-bold text-green-900">
+          <div className="text-xs sm:text-2xl font-bold text-green-900 truncate">
             ₹{totalEarning.toFixed(2)}
           </div>
-          <div className="text-xs sm:text-sm text-green-600">
+          <div className="text-[9px] sm:text-sm text-green-600 leading-tight">
             {fabrics.reduce((s, f) => s + f.count, 0)} pcs total
           </div>
         </div>
@@ -344,15 +364,15 @@ export default function EmployeeDetailsPage() {
         ).map(([type, data]) => (
           <div
             key={type}
-            className="bg-linear-to-br from-blue-50 to-indigo-50 p-3 sm:p-4 rounded-lg sm:rounded-xl border border-blue-200 flex flex-col gap-2"
+            className="bg-linear-to-br from-blue-50 to-indigo-50 p-2 sm:p-4 rounded-lg sm:rounded-xl border border-blue-200 flex flex-col gap-1 sm:gap-2 min-w-0"
           >
-            <div className="text-xs sm:text-sm font-semibold text-blue-600 uppercase tracking-wider">
+            <div className="text-[9px] sm:text-sm font-semibold text-blue-600 uppercase tracking-wide sm:tracking-wider leading-tight truncate">
               {type}
             </div>
-            <div className="text-lg sm:text-xl font-bold text-blue-900">
+            <div className="text-xs sm:text-xl font-bold text-blue-900 truncate">
               ₹{data.earning.toFixed(2)}
             </div>
-            <div className="text-xs sm:text-sm text-blue-500">{data.count} pcs</div>
+            <div className="text-[9px] sm:text-sm text-blue-500">{data.count} pcs</div>
           </div>
         ))}
       </div>
@@ -538,7 +558,7 @@ export default function EmployeeDetailsPage() {
               disabled={payLoading || payAmount <= 0}
               className="flex-1 px-3 py-1.5 rounded-lg bg-linear-to-r from-green-600 to-emerald-600 text-white text-xs font-semibold hover:from-green-700 hover:to-emerald-700 shadow-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {payLoading ? "Saving..." : "Confirm Payment"}
+              {payLoading ? <span className="inline-flex items-center justify-center gap-2"><Loader size="sm" label="Saving payment" />Saving…</span> : "Confirm Payment"}
             </button>
           </div>
         </div>
@@ -546,7 +566,14 @@ export default function EmployeeDetailsPage() {
 
       {/* Fabrics Table */}
       <div className="mt-3 sm:mt-4">
-        {fabrics.length === 0 ? (
+        {fabricsLoading ? (
+          <div role="status" className="flex min-h-36 flex-col items-center justify-center gap-2 rounded-lg border border-blue-100 bg-blue-50/50 text-sm text-gray-600">
+            <Loader size="md" label="Loading fabric records" />
+            Updating fabric records…
+          </div>
+        ) : fabricsLoadError ? (
+          <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{fabricsLoadError}</p>
+        ) : fabrics.length === 0 ? (
           <NoDataFound
             title="No fabrics added yet"
             description="Add fabrics for this employee using the button above."
@@ -569,7 +596,7 @@ export default function EmployeeDetailsPage() {
                 },
                 {} as Record<string, typeof fabrics>,
               ),
-            ).map(([date, group]) => (
+            ).sort(([dateA], [dateB]) => new Date(dateB).getTime() - new Date(dateA).getTime()).map(([date, group]) => (
               <div key={date} className="mb-4 sm:mb-6">
                 <div className="font-bold text-blue-700 mb-2 text-xs sm:text-sm bg-white py-1">
                   Added on: {date}
@@ -671,7 +698,14 @@ export default function EmployeeDetailsPage() {
             </button>
           </div>
         </div>
-        {payments.length === 0 ? (
+        {paymentsLoading ? (
+          <div role="status" className="flex min-h-36 flex-col items-center justify-center gap-2 rounded-lg border border-blue-100 bg-blue-50/50 text-sm text-gray-600">
+            <Loader size="md" label="Loading transactions" />
+            Updating transactions…
+          </div>
+        ) : paymentsLoadError ? (
+          <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{paymentsLoadError}</p>
+        ) : payments.length === 0 ? (
           <NoDataFound
             title="No transactions yet"
             description="Record a payment using the Pay Amount button above."

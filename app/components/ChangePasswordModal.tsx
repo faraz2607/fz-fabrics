@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Modal from "@/app/components/Modal";
 import type { ValidationError } from "@/lib/validation";
+import Loader from "@/app/components/Loader";
 
 interface ChangePasswordModalProps {
   isOpen: boolean;
@@ -373,12 +374,8 @@ export default function ChangePasswordModal({
             className="flex-1 px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition disabled:bg-blue-400 disabled:cursor-not-allowed flex items-center justify-center gap-2"
             disabled={isLoading || !formState.currentPassword || !formState.newPassword || !formState.confirmPassword}
           >
-            {isLoading && (
-              <svg className="w-4 h-4 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-              </svg>
-            )}
-            {isLoading ? "Changing..." : "Change Password"}
+            {isLoading && <Loader size="sm" label="Changing password" />}
+            {isLoading ? <span className="inline-flex items-center gap-2"><Loader size="sm" label="Changing password" />Changing…</span> : "Change Password"}
           </button>
         </div>
       </form>

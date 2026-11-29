@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import Modal from "@/app/components/Modal";
 import Dropdown from "@/app/components/Dropdown";
+import Loader from "@/app/components/Loader";
 import {
   DEFAULT_THREAD_TYPES,
   AVAILABLE_COLORS,
@@ -167,7 +168,7 @@ export default function AddThreadModal({
             disabled={isSubmitting}
             className="flex-1 px-3 py-1.5 rounded-lg bg-linear-to-r from-blue-600 to-indigo-600 text-white text-xs font-semibold hover:from-blue-700 hover:to-indigo-700 shadow-sm transition disabled:opacity-50"
           >
-            {isSubmitting ? "Adding…" : "Add Thread"}
+            {isSubmitting ? <span className="inline-flex items-center justify-center gap-2"><Loader size="sm" label="Adding thread" />Adding…</span> : "Add Thread"}
           </button>
         </div>
       </form>
