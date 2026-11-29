@@ -1,33 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { validateSession } from '@/lib/session';
+import { getSessionUser } from '@/lib/session';
 import { prisma } from '@/lib/prisma';
+import { isValidAmount, isValidPhoneNumber } from '@/lib/validation';
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const cookieStore = await import('next/headers').then(m => m.cookies());
-    const sessionId = cookieStore.get("sessionId")?.value;
-
-    if (!sessionId) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const { valid, userId } = await validateSession(sessionId);
-    
-    if (!valid || !userId) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    // Await the params to get the actual id
+    const user = await getSessionUser();
+    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    if (!user.organizationId) return NextResponse.json({ error: 'Organization not found' }, { status: 403 });
     const { id } = await params;
 
-    const employee = await prisma.employee.findUnique({
-      where: {
-        id,
-        userId
-      }
+    const employee = await prisma.employee.findFirst({
+      where: { id, organizationId: user.organizationId }
     });
 
     if (!employee) {
@@ -46,48 +33,42 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const cookieStore = await import('next/headers').then(m => m.cookies());
-    const sessionId = cookieStore.get("sessionId")?.value;
-
-    if (!sessionId) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const { valid, userId } = await validateSession(sessionId);
-    
-    if (!valid || !userId) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const actor = await getSessionUser();
+    if (!actor) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    if (actor.role !== 'ADMIN' && actor.role !== 'SUPER_ADMIN') return NextResponse.json({ error: 'Only admins can edit employees' }, { status: 403 });
+    if (!actor.organizationId) return NextResponse.json({ error: 'Organization not found' }, { status: 403 });
 
     const body = await request.json();
     const { name, email, phone, donation } = body;
 
-    // Validate required fields
-    if (!name || !email) {
+    if (typeof name !== 'string' || !name.trim() || typeof email !== 'string' || !email.trim()) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
     }
-
-    // Await the params to get the actual id
+    if (!isValidPhoneNumber(phone)) {
+      return NextResponse.json({ error: 'Phone number must contain exactly 10 digits' }, { status: 400 });
+    }
     const { id } = await params;
 
-    // Check if employee exists and belongs to the user
-    const existingEmployee = await prisma.employee.findUnique({
-      where: {
-        id,
-        userId
-      }
+    const existingEmployee = await prisma.employee.findFirst({
+      where: { id, organizationId: actor.organizationId }
     });
 
     if (!existingEmployee) {
       return NextResponse.json({ error: 'Employee not found' }, { status: 404 });
     }
+    const donationAmount = donation === undefined || donation === null || donation === ''
+      ? existingEmployee.donation
+      : donation;
+    if (!isValidAmount(donationAmount)) {
+      return NextResponse.json({ error: 'Donation must be a non-negative amount with up to 2 decimal places' }, { status: 400 });
+    }
 
     // Check if email is already taken by another employee
     const emailExists = await prisma.employee.findFirst({
       where: {
-        email,
+        email: email.trim(),
         id: { not: id },
-        userId
+        organizationId: actor.organizationId,
       }
     });
 
@@ -98,13 +79,12 @@ export async function PUT(
     const updatedEmployee = await prisma.employee.update({
       where: {
         id,
-        userId
       },
       data: {
-        name,
-        email,
-        phone,
-        donation: donation !== undefined ? donation : existingEmployee.donation
+        name: name.trim(),
+        email: email.trim(),
+        phone: phone || null,
+        donation: Number(donationAmount)
       }
     });
 
@@ -120,28 +100,14 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const cookieStore = await import('next/headers').then(m => m.cookies());
-    const sessionId = cookieStore.get("sessionId")?.value;
-
-    if (!sessionId) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const { valid, userId } = await validateSession(sessionId);
-    
-    if (!valid || !userId) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    // Await the params to get the actual id
+    const actor = await getSessionUser();
+    if (!actor) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    if (actor.role !== 'ADMIN' && actor.role !== 'SUPER_ADMIN') return NextResponse.json({ error: 'Only admins can delete employees' }, { status: 403 });
+    if (!actor.organizationId) return NextResponse.json({ error: 'Organization not found' }, { status: 403 });
     const { id } = await params;
 
-    // Check if employee exists and belongs to the user
-    const existingEmployee = await prisma.employee.findUnique({
-      where: {
-        id,
-        userId
-      }
+    const existingEmployee = await prisma.employee.findFirst({
+      where: { id, organizationId: actor.organizationId }
     });
 
     if (!existingEmployee) {
@@ -151,7 +117,6 @@ export async function DELETE(
     await prisma.employee.delete({
       where: {
         id,
-        userId
       }
     });
 
