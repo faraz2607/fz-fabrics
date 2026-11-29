@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { validateSession } from "./lib/session";
 
-// Configure middleware to run on Node.js runtime instead of Edge Runtime
 export const config = {
   matcher: [
     "/dashboard/:path*",
@@ -16,8 +15,6 @@ export const config = {
     "/auth/:path*",
   ],
 };
-
-export const runtime = "nodejs";
 
 // Routes that require authentication
 const protectedRoutes = [
@@ -34,13 +31,17 @@ const protectedRoutes = [
 // Routes that should redirect to dashboard if already authenticated
 const authRoutes = ["/auth/login", "/auth/signup"];
 
-export async function middleware(request: NextRequest) {
+export default async function proxy(request: NextRequest) {
   const sessionId = request.cookies.get("sessionId")?.value;
   const pathname = request.nextUrl.pathname;
   const isProtectedRoute = protectedRoutes.some((route) => pathname.startsWith(route));
   const isAuthRoute = authRoutes.some((route) => pathname.startsWith(route));
   const isApiRoute = pathname.startsWith("/api/");
   const isAuthApiRoute = pathname.startsWith("/api/auth/");
+
+  // Auth API handlers manage their own credentials. Avoid an extra database
+  // session validation before login, logout, password reset, and /me requests.
+  if (isAuthApiRoute) return NextResponse.next();
 
   // Check if user is authenticated
   let session: Awaited<ReturnType<typeof validateSession>> = { valid: false };

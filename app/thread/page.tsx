@@ -9,6 +9,7 @@ import { DEFAULT_THREAD_TYPES, COLOR_MAP, DATE_RANGE_OPTIONS } from "../dashboar
 import AddThreadModal from "../dashboard/components/AddThreadModal";
 import TableSkeleton from "@/app/components/TableSkeleton";
 import NoDataFound from "@/app/components/NoDataFound";
+import RowActionMenu from "@/app/components/RowActionMenu";
 
 interface Thread {
   id: string;
@@ -241,7 +242,7 @@ export default function ThreadPage() {
                       <td className="px-3 py-2 sm:px-4 sm:py-3 text-xs sm:text-sm font-semibold text-gray-900">₹{thread.cost.toFixed(2)}</td>
                       <td className="px-3 py-2 sm:px-4 sm:py-3 text-xs sm:text-sm text-gray-500">{new Date(thread.date).toLocaleDateString()}</td>
                       <td className="px-3 py-2 sm:px-4 sm:py-3 text-xs sm:text-sm">
-                        <button onClick={() => handleDeleteThread(thread.id)} className="text-red-500 hover:text-red-700 font-medium transition-colors">Delete</button>
+                        <RowActionMenu actions={[{ label: "Delete", onClick: () => handleDeleteThread(thread.id), destructive: true }]} />
                       </td>
                     </tr>
                   ))

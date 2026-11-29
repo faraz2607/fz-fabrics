@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import type { ValidationError } from "@/lib/validation";
+import Loader from "@/app/components/Loader";
 
 interface FormState {
   email: string;
@@ -66,9 +67,8 @@ export default function LoginForm() {
         return;
       }
       router.replace("/dashboard");
-    } catch (error) {
-      setGeneralError("An unexpected error occurred");
-      console.error(error);
+    } catch {
+      setGeneralError("Could not connect to the server. Check that the app is running, then try again.");
     } finally {
       setIsLoading(false);
     }
@@ -130,7 +130,7 @@ export default function LoginForm() {
           disabled={isLoading}
           className="w-full bg-blue-700 hover:bg-blue-800 disabled:bg-blue-400 text-white font-medium py-2 rounded-lg transition-colors text-sm sm:text-base"
         >
-          {isLoading ? "Logging in..." : "Login"}
+          {isLoading ? <span className="inline-flex items-center justify-center gap-2"><Loader size="sm" label="Logging in" />Logging in…</span> : "Login"}
         </button>
       </form>
 

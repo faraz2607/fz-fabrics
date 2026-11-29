@@ -10,6 +10,7 @@ import {
   Legend,
   ChartOptions,
 } from "chart.js";
+import { formatCompactNumber } from "@/app/components/formatCompactNumber";
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend);
 
@@ -114,7 +115,7 @@ export default function EmployeeEarningsBarChart({ data }: { data: EmployeeEarni
         ticks: {
           font: { size: 11 },
           color: "#6366f1",
-          callback: (v) => "₹" + Number(v).toFixed(0),
+          callback: (v) => "₹" + formatCompactNumber(Number(v)),
         },
       },
       yCount: {
@@ -126,7 +127,7 @@ export default function EmployeeEarningsBarChart({ data }: { data: EmployeeEarni
         ticks: {
           font: { size: 11 },
           color: "#f59e0b",
-          callback: (v) => `${v} pcs`,
+          callback: (v) => `${formatCompactNumber(Number(v))} pcs`,
         },
       },
     },

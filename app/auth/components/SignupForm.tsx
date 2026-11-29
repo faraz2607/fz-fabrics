@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import type { ValidationError } from "@/lib/validation";
+import Loader from "@/app/components/Loader";
 
 interface FormState {
   name: string;
@@ -280,7 +281,7 @@ export default function SignupForm() {
           disabled={isLoading}
           className="w-full bg-blue-700 hover:bg-blue-800 disabled:bg-blue-400 text-white font-medium py-2 rounded-lg transition-colors text-sm sm:text-base"
         >
-          {isLoading ? "Creating account..." : "Sign Up"}
+          {isLoading ? <span className="inline-flex items-center justify-center gap-2"><Loader size="sm" label="Creating account" />Creating account…</span> : "Sign Up"}
         </button>
       </form>
 
