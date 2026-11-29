@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Loader from './Loader';
 
 interface EmployeeFormProps {
   employee?: {
@@ -175,7 +176,7 @@ export default function EmployeeForm({ employee, onSuccess, onCancel }: Employee
         <button type="submit" disabled={isSubmitting}
           className="flex-1 px-3 py-1.5 rounded-lg bg-linear-to-r from-blue-600 to-indigo-600 text-white text-xs font-semibold hover:from-blue-700 hover:to-indigo-700 shadow-sm transition disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          {isSubmitting ? (employee ? 'Updating...' : 'Creating...') : (employee ? 'Update Employee' : 'Add Employee')}
+          {isSubmitting ? <span className="inline-flex items-center justify-center gap-2"><Loader size="sm" label={employee ? "Updating employee" : "Creating employee"} />{employee ? 'Updating…' : 'Creating…'}</span> : (employee ? 'Update Employee' : 'Add Employee')}
         </button>
       </div>
     </form>

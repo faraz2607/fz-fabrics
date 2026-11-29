@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import type { ValidationError } from "@/lib/validation";
+import Loader from "@/app/components/Loader";
 
 export default function ResetPasswordForm() {
   const [email, setEmail] = useState("");
@@ -93,7 +94,7 @@ export default function ResetPasswordForm() {
             <input id="reset-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" required disabled={isLoading} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-500 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-200" placeholder="you@example.com" />
             {fieldErrors.email && <p className="mt-1 text-sm text-red-600">{fieldErrors.email}</p>}
           </div>
-          <button type="submit" disabled={isLoading} className="w-full rounded-lg bg-blue-700 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50">{isLoading ? "Checking…" : "Continue"}</button>
+          <button type="submit" disabled={isLoading} className="w-full rounded-lg bg-blue-700 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50">{isLoading ? <span className="inline-flex items-center justify-center gap-2"><Loader size="sm" label="Checking email" />Checking…</span> : "Continue"}</button>
         </form>
       ) : (
         <form onSubmit={submitNewPassword} className="space-y-4">
@@ -108,7 +109,7 @@ export default function ResetPasswordForm() {
             <input id="confirm-password" type="password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} autoComplete="new-password" required disabled={isLoading} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-200" />
             {fieldErrors.confirmPassword && <p className="mt-1 text-sm text-red-600">{fieldErrors.confirmPassword}</p>}
           </div>
-          <button type="submit" disabled={isLoading} className="w-full rounded-lg bg-blue-700 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50">{isLoading ? "Resetting…" : "Save new password"}</button>
+          <button type="submit" disabled={isLoading} className="w-full rounded-lg bg-blue-700 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50">{isLoading ? <span className="inline-flex items-center justify-center gap-2"><Loader size="sm" label="Resetting password" />Resetting…</span> : "Save new password"}</button>
         </form>
       )}
       <p className="mt-5 text-center text-sm text-gray-600">Remember your password? <Link href="/auth/login" className="font-medium text-blue-700 hover:underline">Log in</Link></p>

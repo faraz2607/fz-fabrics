@@ -12,6 +12,7 @@ import {
   Legend,
 } from "chart.js";
 import { COLOR_MAP } from "../constants";
+import { formatCompactNumber } from "@/app/components/formatCompactNumber";
 
 interface Thread {
   id: string;
@@ -109,8 +110,8 @@ export default function ThreadChart({ threads }: { threads: Thread[] }) {
       y: {
         beginAtZero: true,
         ticks: {
-          callback: function (value: any) {
-            return "₹" + value.toFixed(2);
+          callback: function (value: string | number) {
+            return "₹" + formatCompactNumber(Number(value));
           },
         },
       },

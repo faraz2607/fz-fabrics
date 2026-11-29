@@ -7,6 +7,7 @@ import { useState, useEffect, useRef } from "react";
 import { useCurrentUser } from "@/lib/useCurrentUser";
 import ChangePasswordModal from "@/app/components/ChangePasswordModal";
 import Modal from "@/app/components/Modal";
+import Loader from "@/app/components/Loader";
 
 type Tab = { href: string; label: string };
 
@@ -282,7 +283,7 @@ export default function Header() {
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
                         </svg>
-                        {isLoggingOut ? "Logging out..." : "Logout"}
+                        {isLoggingOut ? <span className="inline-flex items-center gap-2"><Loader size="sm" label="Logging out" />Logging out…</span> : "Logout"}
                       </button>
                     </div>
                   </div>
@@ -389,7 +390,7 @@ export default function Header() {
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
                         </svg>
-                        {isLoggingOut ? "Logging out..." : "Logout"}
+                        {isLoggingOut ? <span className="inline-flex items-center gap-2"><Loader size="sm" label="Logging out" />Logging out…</span> : "Logout"}
                       </button>
                     </div>
                   </div>
@@ -459,7 +460,7 @@ export default function Header() {
           {organizationError && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">{organizationError}</p>}
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setIsOrganizationModalOpen(false)} className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">Cancel</button>
-            <button type="submit" disabled={isSavingOrganization} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50">{isSavingOrganization ? "Saving…" : "Save changes"}</button>
+            <button type="submit" disabled={isSavingOrganization} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50">{isSavingOrganization ? <span className="inline-flex items-center gap-2"><Loader size="sm" label="Saving organization" />Saving…</span> : "Save changes"}</button>
           </div>
         </form>
       </Modal>

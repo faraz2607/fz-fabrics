@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from "react";
+import Link from "next/link";
+import Loader from "./Loader";
 
 interface Fabric {
   type: string;
@@ -13,6 +15,8 @@ interface FabricType {
   cost: number;
 }
 
+let cachedFabricTypes: FabricType[] | null = null;
+
 
 interface AddFabricFormProps {
   onAdd: (fabric: Fabric) => Promise<void>;
@@ -24,21 +28,27 @@ export default function AddFabricForm({ onAdd }: AddFabricFormProps) {
   const [cost, setCost] = useState("");
   const [count, setCount] = useState("");
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [fabricTypes, setFabricTypes] = useState<FabricType[]>([]);
+  const [fabricTypes, setFabricTypes] = useState<FabricType[]>(cachedFabricTypes ?? []);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [isLoadingTypes, setIsLoadingTypes] = useState(!cachedFabricTypes);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (cachedFabricTypes) return;
     const fetchTypes = async () => {
       try {
         const res = await fetch('/api/fabrics');
         if (!res.ok) throw new Error('Failed to load fabric types');
-        setFabricTypes(await res.json());
+        const types: FabricType[] = await res.json();
+        cachedFabricTypes = types;
+        setFabricTypes(types);
       } catch {
         setLoadError('Failed to load fabric types. Please try again.');
+      } finally {
+        setIsLoadingTypes(false);
       }
     };
     fetchTypes();
@@ -102,7 +112,7 @@ export default function AddFabricForm({ onAdd }: AddFabricFormProps) {
             }`}
           >
             <span className={type ? "text-gray-900" : "text-gray-400"}>
-              {type || "Select fabric type"}
+              {type || (isLoadingTypes ? "Loading fabric types…" : "Select fabric type")}
             </span>
             <svg
               className={`w-5 h-5 text-gray-600 transition-transform duration-200 ${
@@ -119,13 +129,18 @@ export default function AddFabricForm({ onAdd }: AddFabricFormProps) {
           {isOpen && (
             <div className="absolute top-full left-0 mt-2 w-full bg-white border-2 border-indigo-200 rounded-xl shadow-2xl z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
               <div className="max-h-60 overflow-y-auto">
-                {fabricTypes.length === 0 ? (
+                {isLoadingTypes ? (
+                  <div className="flex items-center justify-center gap-2 px-4 py-5 text-xs text-gray-500">
+                    <Loader size="sm" label="Loading fabric prices" />
+                    Loading fabric prices…
+                  </div>
+                ) : fabricTypes.length === 0 ? (
                   <div className="px-4 py-8 text-center text-gray-400 text-sm">
                     <svg className="w-12 h-12 mx-auto mb-2 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
                     </svg>
-                    <p className="font-medium">No fabric types available</p>
-                    <p className="text-xs mt-1">Add fabric types first</p>
+                    <p className="font-medium">No fabric prices available</p>
+                    <Link href="/fabrics" className="mt-2 inline-flex rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700">Add fabric price</Link>
                   </div>
                 ) : (
                   fabricTypes.map((f, index) => (
@@ -211,7 +226,7 @@ export default function AddFabricForm({ onAdd }: AddFabricFormProps) {
         disabled={isSubmitting || !!loadError}
         className="w-full px-4 py-2.5 rounded-xl bg-linear-to-r from-blue-600 to-indigo-600 text-white text-sm font-semibold hover:from-blue-700 hover:to-indigo-700 shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {isSubmitting ? 'Adding Fabric…' : 'Add Fabric'}
+        {isSubmitting ? <span className="inline-flex items-center justify-center gap-2"><Loader size="sm" label="Adding fabric" />Adding Fabric…</span> : 'Add Fabric'}
       </button>
     </form>
   );

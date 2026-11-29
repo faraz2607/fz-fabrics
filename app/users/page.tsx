@@ -6,6 +6,8 @@ import { useCurrentUser } from "@/lib/useCurrentUser";
 import Dropdown from "@/app/components/Dropdown";
 import Modal from "@/app/components/Modal";
 import ConfirmationModal from "@/app/components/ConfirmationModal";
+import RowActionMenu from "@/app/components/RowActionMenu";
+import Loader from "@/app/components/Loader";
 import TableSkeleton from "@/app/components/TableSkeleton";
 
 type UserRow = { id: string; name: string; email: string; organizationId?: string; organizationName: string; organizationInviteCode?: string; organizationActive: boolean; organizationStatus: "PENDING" | "ACTIVE" | "INACTIVE"; role: string; active: boolean; passwordResetEnabled: boolean; createdAt: string };
@@ -191,10 +193,10 @@ export default function UsersPage() {
                   </div>
                 </td>
                 <td className="whitespace-nowrap px-4 py-3">
-                  {row.role === "SUPER_ADMIN" ? <span className="text-xs text-gray-500">Protected</span> : <div className="flex items-center gap-3">
-                    <button disabled={busyId === row.id} onClick={() => openEdit(row)} className="text-sm font-semibold text-indigo-700 hover:text-indigo-900 disabled:opacity-50">Edit</button>
-                    <button disabled={busyId === row.id} onClick={() => { setDeleteError(""); setDeletingUser(row); }} className="text-sm font-semibold text-red-700 hover:text-red-900 disabled:opacity-50">Delete</button>
-                  </div>}
+                  {row.role === "SUPER_ADMIN" ? <span className="text-xs text-gray-500">Protected</span> : <RowActionMenu actions={[
+                    { label: "Edit", onClick: () => openEdit(row), disabled: busyId === row.id },
+                    { label: "Delete", onClick: () => { setDeleteError(""); setDeletingUser(row); }, destructive: true, disabled: busyId === row.id },
+                  ]} />}
                 </td>
               </tr>;
             })}
@@ -244,7 +246,7 @@ export default function UsersPage() {
         {error && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>}
         <div className="flex justify-end gap-2 pt-2">
           <button type="button" onClick={() => setEditingUser(null)} className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">Cancel</button>
-          <button type="submit" disabled={!editingUser || busyId === editingUser.id} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50">{busyId === editingUser?.id ? "Saving…" : "Save changes"}</button>
+          <button type="submit" disabled={!editingUser || busyId === editingUser.id} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50">{busyId === editingUser?.id ? <span className="inline-flex items-center gap-2"><Loader size="sm" label="Saving user" />Saving…</span> : "Save changes"}</button>
         </div>
       </form>
     </Modal>

@@ -10,6 +10,7 @@ import {
   Legend,
   ChartOptions,
 } from "chart.js";
+import { formatCompactNumber } from "@/app/components/formatCompactNumber";
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend);
 
@@ -88,7 +89,7 @@ export default function FabricCountBarChart({ data }: { data: FabricCount[] }) {
         ticks: {
           font: { size: 11 },
           color: "#9ca3af",
-          callback: (v) => `${v} pcs`,
+          callback: (v) => `${formatCompactNumber(Number(v))} pcs`,
         },
       },
     },

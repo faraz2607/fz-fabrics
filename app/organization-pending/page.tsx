@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCurrentUser } from "@/lib/useCurrentUser";
+import Loader from "@/app/components/Loader";
 import { useEffect, useState } from "react";
 
 export default function OrganizationPendingPage() {
@@ -21,7 +22,7 @@ export default function OrganizationPendingPage() {
     router.replace("/auth/login");
   };
 
-  if (loading) return <div className="mx-auto mt-12 max-w-lg rounded-xl border border-gray-200 bg-white p-8 text-center text-gray-600 shadow-sm">Checking organization status…</div>;
+  if (loading) return <div role="status" className="mx-auto mt-12 flex max-w-lg items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white p-8 text-center text-gray-600 shadow-sm"><Loader size="sm" label="Checking organization status" />Checking organization status…</div>;
   if (!user || user.role === "SUPER_ADMIN" || user.organizationActive !== false) return null;
 
   const isUnassigned = !user.organizationId;

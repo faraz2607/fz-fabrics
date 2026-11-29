@@ -7,6 +7,7 @@ import ConfirmationModal from './ConfirmationModal';
 import Modal from './Modal';
 import TableSkeleton from './TableSkeleton';
 import NoDataFound from './NoDataFound';
+import RowActionMenu from './RowActionMenu';
 import { useRef } from 'react';
 import { useCurrentUser } from '@/lib/useCurrentUser';
 interface FabricType {
@@ -176,7 +177,7 @@ export default function EmployeeList() {
               onClick={() => router.push('/fabrics')}
               className="inline-flex items-center rounded-lg bg-green-600 px-3 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm font-semibold text-white shadow-sm hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2"
             >
-              Manage Fabrics
+              Manage Fabric Price
             </button>
             <button
               onClick={handleAddEmployee}
@@ -186,8 +187,8 @@ export default function EmployeeList() {
             </button>
           </div>
         </div>
-        {/* Add Fabric Type Modal */}
-        <Modal isOpen={showFabricTypeModal} onClose={() => setShowFabricTypeModal(false)} title="Add Fabric Type">
+        {/* Add Fabric Price Modal */}
+        <Modal isOpen={showFabricTypeModal} onClose={() => setShowFabricTypeModal(false)} title="Add Fabric Price">
           <form onSubmit={handleAddFabricType} className="space-y-3 sm:space-y-4">
             <div>
               <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Fabric Type</label>
@@ -200,7 +201,7 @@ export default function EmployeeList() {
             {fabricTypeError && <div className="flex items-center gap-2 text-red-600 text-xs bg-red-50 border border-red-200 rounded-lg px-2 py-1.5 sm:px-3 sm:py-2">{fabricTypeError}</div>}
             <div className="flex gap-2 sm:gap-3 pt-1">
               <button type="button" onClick={() => setShowFabricTypeModal(false)} className="flex-1 px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg border border-gray-200 text-gray-600 text-xs sm:text-sm font-semibold hover:bg-gray-50 transition">Cancel</button>
-              <button type="submit" className="flex-1 px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg bg-linear-to-r from-blue-600 to-indigo-600 text-white text-xs sm:text-sm font-semibold hover:from-blue-700 hover:to-indigo-700 shadow-sm transition">Add Fabric Type</button>
+              <button type="submit" className="flex-1 px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg bg-linear-to-r from-blue-600 to-indigo-600 text-white text-xs sm:text-sm font-semibold hover:from-blue-700 hover:to-indigo-700 shadow-sm transition">Add Fabric Price</button>
             </div>
           </form>
         </Modal>
@@ -249,10 +250,10 @@ export default function EmployeeList() {
                       <td className="px-3 py-2 sm:px-4 sm:py-3 whitespace-nowrap text-xs sm:text-sm font-medium text-green-600">₹{employee.donation?.toFixed(2) || '0.00'}</td>
                       <td className="px-3 py-2 sm:px-4 sm:py-3 whitespace-nowrap text-xs sm:text-sm text-gray-500">{formatDate(employee.createdAt)}</td>
                       <td className="px-3 py-2 sm:px-4 sm:py-3 whitespace-nowrap text-xs sm:text-sm font-medium space-x-2 sm:space-x-3" onClick={(e) => e.stopPropagation()}>
-                        {canManageEmployees ? <>
-                          <button onClick={() => handleEditEmployee(employee)} className="text-indigo-600 hover:text-indigo-900 font-medium">Edit</button>
-                          <button onClick={() => handleDeleteEmployee(employee)} className="text-red-500 hover:text-red-700 font-medium">Delete</button>
-                        </> : <span className="text-xs text-gray-400">View only</span>}
+                        {canManageEmployees ? <RowActionMenu actions={[
+                          { label: "Edit", onClick: () => handleEditEmployee(employee) },
+                          { label: "Delete", onClick: () => handleDeleteEmployee(employee), destructive: true },
+                        ]} /> : <span className="text-xs text-gray-400">View only</span>}
                       </td>
                     </tr>
                   ))}

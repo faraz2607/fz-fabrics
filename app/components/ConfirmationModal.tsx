@@ -1,5 +1,6 @@
 import React from "react";
 import Modal from "./Modal";
+import Loader from "./Loader";
 
 interface ConfirmationModalProps {
   isOpen: boolean;
@@ -109,10 +110,7 @@ export default function ConfirmationModal({
             className={`flex-1 px-3 py-1.5 text-white rounded-lg transition-colors font-medium text-xs ${buttonStyles.confirm} ${isLoading ? 'opacity-50 cursor-not-allowed' : 'hover:bg-opacity-90'}`}
           >
             {isLoading ? (
-              <div className="flex items-center justify-center gap-2">
-                <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                Deleting...
-              </div>
+              <span className="flex items-center justify-center gap-2"><Loader size="xs" label="Working" />{confirmText}…</span>
             ) : (
               confirmText
             )}
